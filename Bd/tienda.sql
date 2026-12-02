@@ -30,3 +30,24 @@
     cantidad integer not null check (cantidad > 0),
     primary key (carrito_id, producto_id)
     );
+    -- RLS en las 5 tablas
+alter table categorias        enable row level security;
+alter table productos         enable row level security;
+alter table clientes          enable row level security;
+alter table carritos          enable row level security;
+alter table carrito_productos enable row level security;
+
+-- Permisos (GRANT) para el rol anon, el que usa la clave publishable
+grant usage on schema public to anon;
+grant select on categorias, productos, clientes to anon;
+grant select, insert, update, delete on carritos, carrito_productos to anon;
+grant usage, select on all sequences in schema public to anon;
+
+-- Políticas
+create policy "leer categorias" on categorias for select to anon using (true);
+create policy "leer productos"  on productos  for select to anon using (true);
+create policy "leer clientes"   on clientes   for select to anon using (true);
+create policy "carritos todo"   on carritos
+  for all to anon using (true) with check (true);
+create policy "lineas todo"     on carrito_productos
+  for all to anon using (true) with check (true);
