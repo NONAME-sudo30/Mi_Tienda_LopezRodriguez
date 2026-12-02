@@ -2,19 +2,22 @@
   "categorias": [
     { "id": 1, "nombre": "Ropa" },
     { "id": 2, "nombre": "Calzado" },
-    { "id": 3, "nombre": "Accesorios" },
-    { "id": 4, "nombre": "Electrónica" },
-    { "id": 5, "nombre": "Libros" }
+    { "id": 3, "nombre": "Electrónica" },
+    { "id": 4, "nombre": "Libros" }
   ],
   "productos": [
-    { "id": 1, "nombre": "Camiseta", "precio": 19.99, "categoriaId": 1 },
-    { "id": 2, "nombre": "Pantalón", "precio": 39.99, "categoriaId": 1 },
-    { "id": 3, "nombre": "Zapatos", "precio": 59.99, "categoriaId": 2 },
-    { "id": 4, "nombre": "Bolso", "precio": 29.99, "categoriaId": 3 },
-    { "id": 5, "nombre": "Auriculares", "precio": 49.99, "categoriaId": 4 },
-    { "id": 6, "nombre": "Libro de cocina", "precio": 14.99, "categoriaId": 5 }
-    
+    { "id": 1,  "nombre": "Camiseta básica",       "descripcion": "Algodón 100 %, corte regular",          "precio": 19.90, "stock": 15, "categoria_id": 1 },
+    { "id": 2,  "nombre": "Sudadera con capucha",  "descripcion": "Interior suave y bolsillo canguro",     "precio": 34.90, "stock": 8,  "categoria_id": 1 },
+    { "id": 3,  "nombre": "Vaqueros slim",         "descripcion": "Denim elástico, tiro medio",            "precio": 39.90, "stock": 0,  "categoria_id": 1 },
+    { "id": 4,  "nombre": "Zapatillas de running", "descripcion": "Suela ligera con amortiguación",        "precio": 49.90, "stock": 6,  "categoria_id": 2 },
+    { "id": 5,  "nombre": "Botas de montaña",      "descripcion": "Impermeables y con suela de agarre",    "precio": 64.90, "stock": 5,  "categoria_id": 2 },
+    { "id": 6,  "nombre": "Sandalias de verano",   "descripcion": "Plantilla acolchada y cierre de velcro", "precio": 22.00, "stock": 3,  "categoria_id": 2 },
+    { "id": 7,  "nombre": "Auriculares con cable", "descripcion": "Jack de 3,5 mm y micrófono integrado",  "precio": 14.90, "stock": 12, "categoria_id": 3 },
+    { "id": 8,  "nombre": "Cargador USB-C 30W",    "descripcion": "Carga rápida compatible con móviles",   "precio": 24.99, "stock": 0,  "categoria_id": 3 },
+    { "id": 9,  "nombre": "Ratón inalámbrico",     "descripcion": "Ergonómico, 1600 DPI",                  "precio": 12.50, "stock": 20, "categoria_id": 3 },
+    { "id": 10, "nombre": "Novela de misterio",    "descripcion": "Edición de bolsillo",                   "precio": 9.95,  "stock": 10, "categoria_id": 4 },
+    { "id": 11, "nombre": "Guía de JavaScript",    "descripcion": "Desde cero hasta nivel intermedio",     "precio": 34.50, "stock": 4,  "categoria_id": 4 },
+    { "id": 12, "nombre": "Cuaderno de dibujo",    "descripcion": "A4, 100 hojas de 120 g",                "precio": 11.20, "stock": 2,  "categoria_id": 4 }
   ]
 }
-
 
