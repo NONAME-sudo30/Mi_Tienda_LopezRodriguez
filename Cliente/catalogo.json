@@ -1,9 +1,20 @@
 {
-    "categorias":[
-        {"id":1, "nombre":"Ropa"},
-        {"id":2, "nombre":"Calzado"}, 
-        {"id":3, "nombre":"Accesorios"},
-        {"id":4, "nombre":"Electrónica"}
+  "categorias": [
+    { "id": 1, "nombre": "Ropa" },
+    { "id": 2, "nombre": "Calzado" },
+    { "id": 3, "nombre": "Accesorios" },
+    { "id": 4, "nombre": "Electrónica" },
+    { "id": 5, "nombre": "Libros" }
+  ],
+  "productos": [
+    { "id": 1, "nombre": "Camiseta", "precio": 19.99, "categoriaId": 1 },
+    { "id": 2, "nombre": "Pantalón", "precio": 39.99, "categoriaId": 1 },
+    { "id": 3, "nombre": "Zapatos", "precio": 59.99, "categoriaId": 2 },
+    { "id": 4, "nombre": "Bolso", "precio": 29.99, "categoriaId": 3 },
+    { "id": 5, "nombre": "Auriculares", "precio": 49.99, "categoriaId": 4 },
+    { "id": 6, "nombre": "Libro de cocina", "precio": 14.99, "categoriaId": 5 }
     
-    ]
+  ]
 }
+
+
