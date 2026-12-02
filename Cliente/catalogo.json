@@ -18,7 +18,8 @@
     { "id": 10, "nombre": " El sabueso de los Baskerville ",    "descripcion": "Edición de bolsillo",                   "precio": 9.95,  "stock": 10, "categoria_id": 4 },
     { "id": 11, "nombre": "Guía de JavaScript",    "descripcion": "Desde cero hasta nivel intermedio",     "precio": 34.50, "stock": 4,  "categoria_id": 4 },
     { "id": 12, "nombre": "Cuaderno de dibujo",    "descripcion": "A4, 100 hojas de 120 g",                "precio": 11.20, "stock": 2,  "categoria_id": 4 },
-    { "id": 13, "nombre": "Aquella Vez Que reeicane como un Slime", "descripcion": "Tomo 1 de La Novela Ligera en versión Kindle", "precio": 6.00, "stock": 10, "categoria_id": 4 }
-  ]
+    { "id": 13, "nombre": "Aquella Vez Que reeicane como un Slime", "descripcion": "Tomo 1 de La Novela Ligera en versión Kindle", "precio": 6.00, "stock": 10, "categoria_id": 4 },
+ { "id":14,"nombre":"Soy una araña,que pasa Volumen 12","descripcion":"Tomo 12 de La Novela Ligera en versión Kindle","precio":6.00,"stock":10,"categoria_id":4}
+]
 }
 

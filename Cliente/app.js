@@ -1,5 +1,6 @@
 // =====================================================
 // El rincón de Luismi · Parte 2 · datos desde catalogo.json
+// + filtro de precio + ruleta de descuentos
 // =====================================================
 
 // ---------- DATOS (variables globales) ----------
@@ -8,6 +9,8 @@ let productos = [];           // [{id, nombre, descripcion, precio, stock, categ
 let catalogoCargado = false;
 let categoriaActiva = 0;      // 0 = "Todos"
 let textoBusqueda = "";
+let precioMin = null;         // null = sin límite
+let precioMax = null;         // null = sin límite
 let clientes = [];           // [{id, nombre, email}]
 let clienteActual = 0;        // id del cliente elegido (0 = ninguno)
 
@@ -20,6 +23,20 @@ const carritos = {
 
 // Un icono para cada categoría (si no existe, se usa la bolsa)
 const iconos = { "ropa": "👕", "calzado": "👟", "electrónica": "🎧", "libros": "📚" };
+
+// ---------- RULETA (datos) ----------
+const premios = [
+  { texto: "5%",      descuento: 5,  color: "#ff6b6b" },
+  { texto: "Casi...", descuento: 0,  color: "#868e96" },
+  { texto: "10%",     descuento: 10, color: "#fcc419" },
+  { texto: "15%",     descuento: 15, color: "#51cf66" },
+  { texto: "Casi...", descuento: 0,  color: "#868e96" },
+  { texto: "20%",     descuento: 20, color: "#339af0" }
+];
+const descuentos = {};        // {idCliente: porcentaje de descuento}
+const ruletaUsada = {};       // {idCliente: true} una tirada por cliente
+let rotacionRuleta = 0;       // grados acumulados para que siempre gire hacia delante
+let ruletaGirando = false;
 
 // ---------- UTILIDADES ----------
 
@@ -53,6 +70,12 @@ function buscarCategoria(id) {
 function iconoDe(idCategoria) {
   const categoria = buscarCategoria(idCategoria);
   return (categoria && iconos[categoria.nombre.toLowerCase()]) || "🛍️";
+}
+
+// Un input vacío es "" -> lo convertimos en null (sin límite)
+function leerPrecio(input) {
+  const valor = input.value.trim();
+  return valor === "" ? null : Number(valor);
 }
 
 // ---------- AVISOS ----------
@@ -128,14 +151,16 @@ async function cargarClientes() {
 
 // ---------- FILTRO ----------
 
-// Productos que se ven según la categoría elegida y el texto del buscador
+// Productos que se ven según la categoría, el texto del buscador y el rango de precio
 function productosVisibles() {
   return productos.filter(p => {
     // Number() por si en el JSON el id viniera como texto ("2")
     const encajaCategoria = categoriaActiva === 0 || Number(p.categoria_id) === categoriaActiva;
     const texto = `${p.nombre} ${p.descripcion || ""}`.toLowerCase();
     const encajaTexto = texto.includes(textoBusqueda);
-    return encajaCategoria && encajaTexto;
+    const encajaMin = precioMin === null || p.precio >= precioMin;
+    const encajaMax = precioMax === null || p.precio <= precioMax;
+    return encajaCategoria && encajaTexto && encajaMin && encajaMax;
   });
 }
 
@@ -259,12 +284,86 @@ function pintarCarrito() {
       .join("");
   }
 
-  // Total y contador (reduce suma todas las líneas)
-  const total = lineas.reduce((suma, l) => suma + buscarProducto(l.producto_id).precio * l.cantidad, 0);
+  // Subtotal, descuento de la ruleta, total y contador (reduce suma todas las líneas)
+  const subtotal = lineas.reduce((suma, l) => suma + buscarProducto(l.producto_id).precio * l.cantidad, 0);
   const unidades = lineas.reduce((suma, l) => suma + l.cantidad, 0);
-  document.getElementById("totalCarrito").textContent = formatoEuro(total);
+  const porcentaje = descuentos[clienteActual] || 0;
+  const importeDescuento = subtotal * porcentaje / 100;
+
+  document.getElementById("lineaDescuento").classList.toggle("d-none", porcentaje === 0 || lineas.length === 0);
+  document.getElementById("porcentajeDescuento").textContent = porcentaje;
+  document.getElementById("importeDescuento").textContent = "−" + formatoEuro(importeDescuento);
+  document.getElementById("totalCarrito").textContent = formatoEuro(subtotal - importeDescuento);
   document.getElementById("contadorCarrito").textContent = unidades;
   document.getElementById("botonComprar").disabled = lineas.length === 0;
+}
+
+// Dibuja la ruleta como un SVG (sectores + textos).
+// Los estilos van aquí mismo, así que no depende de estilos.css.
+function pintarRuleta() {
+  const ruleta = document.getElementById("ruleta");
+  const contenedor = ruleta.parentElement;
+  const grados = 360 / premios.length;
+  const radio = 96;
+
+  // Contenedor con tamaño fijo y el puntero arriba
+  contenedor.style.position = "relative";
+  contenedor.style.width = "260px";
+  contenedor.style.height = "260px";
+  contenedor.style.margin = "20px auto 0";
+  const puntero = contenedor.querySelector(".ruleta-puntero");
+  if (puntero) {
+    puntero.style.cssText = "position:absolute; top:-18px; left:50%; transform:translateX(-50%); " +
+      "font-size:2rem; line-height:1; color:#dc3545; z-index:2;";
+  }
+
+  // El div que gira
+  ruleta.style.cssText = "width:100%; height:100%; transition: transform 4s cubic-bezier(.17,.67,.12,.99);";
+  ruleta.style.transform = `rotate(${rotacionRuleta}deg)`;
+
+  // Punto de la circunferencia a un ángulo (0° = arriba, sentido horario)
+  const punto = (angulo, r) => {
+    const rad = angulo * Math.PI / 180;
+    return `${(r * Math.sin(rad)).toFixed(2)} ${(-r * Math.cos(rad)).toFixed(2)}`;
+  };
+
+  const sectores = premios.map((p, i) => {
+    const inicio = i * grados;
+    const fin = (i + 1) * grados;
+    const medio = inicio + grados / 2;
+    return `
+      <path d="M0 0 L${punto(inicio, radio)} A${radio} ${radio} 0 0 1 ${punto(fin, radio)} Z"
+            fill="${p.color}" stroke="#fff" stroke-width="1.5"/>
+      <text transform="rotate(${medio}) translate(0 -62)" text-anchor="middle"
+            dominant-baseline="middle" fill="#fff" font-size="15" font-weight="800"
+            style="paint-order:stroke; stroke:rgba(0,0,0,.35); stroke-width:2px">${escapar(p.texto)}</text>`;
+  }).join("");
+
+  ruleta.innerHTML = `
+    <svg viewBox="-100 -100 200 200" width="100%" height="100%" style="display:block">
+      <circle r="99" fill="#343a40"/>
+      ${sectores}
+      <circle r="9" fill="#fff" stroke="#343a40" stroke-width="3"/>
+    </svg>`;
+}
+
+// Mensaje y botón de la ruleta según el cliente elegido
+function actualizarEstadoRuleta() {
+  const mensaje = document.getElementById("mensajeRuleta");
+  const boton = document.getElementById("botonGirar");
+  if (ruletaGirando) {
+    return;
+  }
+  if (ruletaUsada[clienteActual]) {
+    const porcentaje = descuentos[clienteActual] || 0;
+    mensaje.textContent = porcentaje > 0
+      ? `Este cliente ya ganó un ${porcentaje}% de descuento.`
+      : "Este cliente ya usó su tirada.";
+    boton.disabled = true;
+  } else {
+    mensaje.textContent = "";
+    boton.disabled = clienteActual === 0;
+  }
 }
 
 function pintarTodo() {
@@ -272,6 +371,8 @@ function pintarTodo() {
   pintarCategorias();
   pintarProductos();
   pintarCarrito();
+  pintarRuleta();
+  actualizarEstadoRuleta();
 }
 
 // ---------- ACCIONES DEL CARRITO ----------
@@ -322,7 +423,63 @@ function quitarLinea(idProducto) {
 
 function comprar() {
   carritos[clienteActual] = [];
+  descuentos[clienteActual] = 0;   // el descuento se consume con la compra
   mostrarAviso("compra", "Compra realizada. ¡Gracias!", "success", 4);
+  pintarCarrito();
+  actualizarEstadoRuleta();
+}
+
+// ---------- ACCIONES DE LA RULETA ----------
+
+function girarRuleta() {
+  if (ruletaGirando) {
+    return;
+  }
+  if (!clienteActual) {
+    document.getElementById("mensajeRuleta").textContent = "Elige un cliente primero.";
+    return;
+  }
+  if (ruletaUsada[clienteActual]) {
+    actualizarEstadoRuleta();
+    return;
+  }
+
+  ruletaGirando = true;
+  document.getElementById("botonGirar").disabled = true;
+  document.getElementById("mensajeRuleta").textContent = "";
+
+  // Elegimos el premio y calculamos cuánto hay que girar para que quede bajo el puntero
+  const indice = Math.floor(Math.random() * premios.length);
+  const grados = 360 / premios.length;
+  const centroSector = indice * grados + grados / 2;
+  const vueltas = 5 * 360;
+  // Sumamos a la rotación anterior para que siempre gire hacia delante
+  rotacionRuleta += vueltas + (360 - (rotacionRuleta % 360)) + (360 - centroSector);
+
+  // El premio se guarda ya a nombre del cliente que ha girado,
+  // aunque cambie de cliente mientras la ruleta gira
+  const clienteQueGira = clienteActual;
+
+  const ruleta = document.getElementById("ruleta");
+  ruleta.addEventListener("transitionend", () => {
+    terminarGiro(indice, clienteQueGira);
+  }, { once: true });
+  ruleta.style.transform = `rotate(${rotacionRuleta}deg)`;
+}
+
+function terminarGiro(indice, idCliente) {
+  const premio = premios[indice];
+  ruletaUsada[idCliente] = true;
+  descuentos[idCliente] = premio.descuento;
+  ruletaGirando = false;
+
+  if (idCliente === clienteActual) {
+    document.getElementById("mensajeRuleta").textContent = premio.descuento > 0
+      ? `¡Has ganado un ${premio.descuento}% de descuento!`
+      : "¡Casi! Esta vez no hay premio.";
+  } else {
+    actualizarEstadoRuleta();
+  }
   pintarCarrito();
 }
 
@@ -342,6 +499,25 @@ document.getElementById("categorias").addEventListener("click", evento => {
 // Escribir en el buscador
 document.getElementById("buscador").addEventListener("input", evento => {
   textoBusqueda = evento.target.value.trim().toLowerCase();
+  pintarProductos();
+});
+
+// Filtro de precio
+document.getElementById("precioMin").addEventListener("input", evento => {
+  precioMin = leerPrecio(evento.target);
+  pintarProductos();
+});
+
+document.getElementById("precioMax").addEventListener("input", evento => {
+  precioMax = leerPrecio(evento.target);
+  pintarProductos();
+});
+
+document.getElementById("limpiarPrecio").addEventListener("click", () => {
+  precioMin = null;
+  precioMax = null;
+  document.getElementById("precioMin").value = "";
+  document.getElementById("precioMax").value = "";
   pintarProductos();
 });
 
@@ -370,14 +546,16 @@ document.getElementById("lineasCarrito").addEventListener("click", evento => {
   }
 });
 
-// Cambiar de cliente: se muestra el carrito de ese cliente
+// Cambiar de cliente: se muestra el carrito (y el estado de la ruleta) de ese cliente
 document.getElementById("selectorCliente").addEventListener("change", evento => {
   clienteActual = Number(evento.target.value);
   quitarAviso("stock");
   pintarCarrito();
+  actualizarEstadoRuleta();
 });
 
 document.getElementById("botonComprar").addEventListener("click", comprar);
+document.getElementById("botonGirar").addEventListener("click", girarRuleta);
 
 // ---------- ARRANQUE ----------
 
