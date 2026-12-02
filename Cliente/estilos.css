@@ -1,0 +1,135 @@
+/* ===== El rincón de Luismi · estilo de librería ===== */
+
+:root {
+  --verde: #1f3a2e;        /* cabecera, como la tela de un libro */
+  --papel: #f5efe3;        /* fondo, color papel */
+  --crema: #fffaf0;        /* tarjetas */
+  --tinta: #2b2622;        /* texto */
+  --burdeos: #7a2b2b;      /* botones */
+  --latón: #b08d57;        /* filetes dorados */
+}
+
+body {
+  background-color: var(--papel);
+  color: var(--tinta);
+  font-family: "Lora", Georgia, serif;
+}
+
+h1, h2, h3, .navbar-brand {
+  font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+/* ---------- Cabecera ---------- */
+.cabecera {
+  background-color: var(--verde);
+  border-bottom: 4px solid var(--latón);
+}
+
+.cabecera .navbar-brand {
+  color: #f5e9cf;
+  font-size: 1.9rem;
+  font-style: italic;
+  letter-spacing: 0.02em;
+}
+
+#selectorCliente {
+  min-width: 11rem;
+  font-family: inherit;
+}
+
+/* ---------- Botones ---------- */
+.btn-libro {
+  background-color: var(--burdeos);
+  border-color: var(--burdeos);
+  color: #fff;
+}
+.btn-libro:hover,
+.btn-libro:focus-visible {
+  background-color: #5d1f1f;
+  border-color: #5d1f1f;
+  color: #fff;
+}
+.btn-libro:disabled {
+  background-color: #a99b8c;
+  border-color: #a99b8c;
+  color: #fff;
+}
+
+.btn-libro-borde {
+  background-color: transparent;
+  border-color: var(--verde);
+  color: var(--verde);
+}
+.btn-libro-borde:hover,
+.btn-libro-borde:focus-visible {
+  background-color: var(--verde);
+  color: #fff;
+}
+
+/* ---------- Tarjetas de producto: un libro con su lomo ---------- */
+.tarjeta-producto {
+  height: 100%;
+  background-color: var(--crema);
+  border: 1px solid #e0d5bf;
+  border-left: 10px solid var(--verde);   /* el lomo */
+  border-radius: 3px 8px 8px 3px;
+  box-shadow: 3px 3px 0 #e0d5bf;
+}
+
+/* Cada categoría tiene su color de lomo */
+.tarjeta-producto.cat-1 { border-left-color: #2f4f6f; }
+.tarjeta-producto.cat-2 { border-left-color: #8a5a2b; }
+.tarjeta-producto.cat-3 { border-left-color: #3f6b4a; }
+.tarjeta-producto.cat-4 { border-left-color: #7a2b2b; }
+
+.tarjeta-producto .card-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.tarjeta-producto .card-text {
+  font-style: italic;
+}
+
+/* Producto agotado: se ve apagado */
+.tarjeta-producto.agotado {
+  opacity: 0.6;
+}
+
+.precio {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 700;
+  font-size: 1.4rem;
+  color: var(--burdeos);
+}
+
+/* ---------- Carrito: como un ticket de la librería ---------- */
+.carrito {
+  background-color: var(--crema);
+  border: 1px solid #e0d5bf;
+  border-top: 4px solid var(--latón);
+  border-radius: 4px;
+}
+
+.carrito h2 {
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+@media (min-width: 992px) {
+  .carrito {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.cantidad {
+  min-width: 2rem;
+  text-align: center;
+}
+
+/* Botones de filtro: separación bajo la cabecera */
+#categorias .btn {
+  font-family: inherit;
+}
