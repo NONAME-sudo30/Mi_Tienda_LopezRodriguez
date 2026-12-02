@@ -11,6 +11,7 @@ let categoriaActiva = 0;      // 0 = "Todos"
 let textoBusqueda = "";
 let precioMin = null;         // null = sin límite
 let precioMax = null;         // null = sin límite
+let productoAmpliado = 0;     // id del producto que se ve en grande
 let clientes = [];           // [{id, nombre, email}]
 let clienteActual = 0;        // id del cliente elegido (0 = ninguno)
 
@@ -203,6 +204,7 @@ function pintarCategorias() {
 }
 
 function pintarProductos() {
+  actualizarInsigniaFiltros();
   const contenedor = document.getElementById("productos");
   const titulo = document.getElementById("tituloListado");
   const contador = document.getElementById("numProductos");
@@ -230,10 +232,10 @@ function pintarProductos() {
       const agotado = p.stock === 0;
       const categoriaProducto = buscarCategoria(Number(p.categoria_id));
       return `
-        <div class="col-6 col-md-4">
+        <div class="col-6 col-md-4 col-lg-3">
           <article class="producto cat-${p.categoria_id} ${agotado ? "agotado" : ""}">
             ${agotado ? '<span class="etiqueta-agotado">Agotado</span>' : ""}
-            <div class="producto-imagen">
+            <div class="producto-imagen" data-ver="${p.id}" title="Ver imagen completa">
               <!-- Foto del producto: img/<id>.jpg. Si no existe, se muestra el icono -->
               <img src="img/${p.id}.jpg" alt="${escapar(p.nombre)}" loading="lazy"
                    onerror="this.replaceWith(document.createTextNode('${iconoDe(Number(p.categoria_id))}'))">
@@ -483,6 +485,40 @@ function terminarGiro(indice, idCliente) {
   pintarCarrito();
 }
 
+// ---------- FILTROS DESPLEGABLES ----------
+
+// Número en el botón "Filtros" con cuántos filtros hay activos
+function actualizarInsigniaFiltros() {
+  const activos = (categoriaActiva !== 0 ? 1 : 0) + (precioMin !== null ? 1 : 0) + (precioMax !== null ? 1 : 0);
+  const insignia = document.getElementById("filtrosActivos");
+  insignia.textContent = activos;
+  insignia.classList.toggle("d-none", activos === 0);
+}
+
+// ---------- IMAGEN AMPLIADA ----------
+
+function abrirImagen(id) {
+  const p = buscarProducto(id);
+  if (!p) {
+    return;
+  }
+  productoAmpliado = id;
+  document.getElementById("tituloImagen").textContent = p.nombre;
+  document.getElementById("descripcionImagen").textContent = p.descripcion || "";
+  document.getElementById("precioImagen").textContent = formatoEuro(p.precio);
+  document.getElementById("botonAnadirImagen").disabled = p.stock === 0;
+
+  // Foto entera; si no existe, se muestra el icono de la categoría en grande
+  const visor = document.getElementById("visorImagen");
+  const icono = iconoDe(Number(p.categoria_id));
+  visor.innerHTML = `<img src="img/${p.id}.jpg" alt="${escapar(p.nombre)}" class="imagen-grande">`;
+  visor.querySelector("img").addEventListener("error", () => {
+    visor.innerHTML = `<div class="icono-grande">${icono}</div>`;
+  });
+
+  bootstrap.Modal.getOrCreateInstance(document.getElementById("modalImagen")).show();
+}
+
 // ---------- EVENTOS ----------
 
 // Clic en una categoría: cambia el filtro y repinta
@@ -523,6 +559,12 @@ document.getElementById("limpiarPrecio").addEventListener("click", () => {
 
 // Clic en "Añadir"
 document.getElementById("productos").addEventListener("click", evento => {
+  // Clic en la imagen: se abre en grande
+  const imagen = evento.target.closest(".producto-imagen[data-ver]");
+  if (imagen) {
+    abrirImagen(Number(imagen.dataset.ver));
+    return;
+  }
   const boton = evento.target.closest("button[data-id]");
   if (!boton || boton.disabled) {
     return;
@@ -556,6 +598,11 @@ document.getElementById("selectorCliente").addEventListener("change", evento => 
 
 document.getElementById("botonComprar").addEventListener("click", comprar);
 document.getElementById("botonGirar").addEventListener("click", girarRuleta);
+
+// "Añadir al carrito" desde la imagen ampliada
+document.getElementById("botonAnadirImagen").addEventListener("click", () => {
+  sumarUnidad(productoAmpliado);
+});
 
 // ---------- ARRANQUE ----------
 

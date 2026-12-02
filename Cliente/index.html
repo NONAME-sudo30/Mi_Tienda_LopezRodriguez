@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>El rincón de Luismi</title>
+  <meta name="description" content="El rincón de Luismi: ropa, calzado, electrónica y libros al mejor precio.">
+  <title>El rincón de Luismi · Tu tienda online</title>
   <!-- Bootstrap 5 por CDN -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <!-- Tipografía -->
@@ -14,7 +15,9 @@
 </head>
 <body>
 
-  <!-- Cabecera fija: marca, buscador y carrito -->
+  <div class="anuncio">🚚 <strong>Envío gratis</strong> en pedidos superiores a 50 € · 🎡 Gira la ruleta y llévate hasta un <strong>20% de descuento</strong></div>
+
+  <!-- Cabecera fija: marca, buscador, cliente, ruleta y carrito -->
   <header class="cabecera sticky-top">
     <div class="container d-flex flex-wrap align-items-center gap-3 py-3">
       <a class="marca text-decoration-none" href="index.html">El rincón <span>de Luismi</span></a>
@@ -22,107 +25,173 @@
       <select id="selectorCliente" class="form-select selector-cliente ms-auto" aria-label="Cliente">
         <option>Cargando...</option>
       </select>
-      <button class="btn btn-warning text-nowrap fw-bold" type="button"
-        data-bs-toggle="modal" data-bs-target="#modalRuleta">
-  !Toca y Gana!!
-</button>
+      <button class="btn btn-ruleta text-nowrap" type="button" data-bs-toggle="modal" data-bs-target="#modalRuleta">🎡 Ruleta</button>
       <button class="btn btn-tienda text-nowrap" type="button"
               data-bs-toggle="offcanvas" data-bs-target="#panelCarrito" aria-controls="panelCarrito">
-        Carrito (<span id="contadorCarrito">0</span>)
+        🛒 Carrito (<span id="contadorCarrito">0</span>)
       </button>
     </div>
   </header>
 
-  <!-- Banner -->
+  <!-- Portada -->
   <section class="portada">
     <div class="container">
+      <span class="etiqueta">Nueva temporada</span>
       <h1>Todo lo que buscas, en un solo rincón</h1>
-      <p class="mb-0">Ropa, calzado, electrónica y libros al mejor precio.</p>
+      <p>Ropa, calzado, electrónica y libros al mejor precio, con envío rápido y devoluciones sin complicaciones.</p>
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <a href="#catalogo" class="btn btn-light btn-lg px-4">Ver catálogo</a>
+        <button type="button" class="btn btn-ruleta btn-lg px-4" data-bs-toggle="modal" data-bs-target="#modalRuleta">🎡 Probar suerte</button>
+      </div>
     </div>
   </section>
 
-  <main class="container my-4">
+  <!-- Ventajas -->
+  <section class="ventajas">
+    <div class="container">
+      <div class="row row-cols-2 row-cols-lg-4 g-0">
+        <div class="col ventaja"><span class="icono">🚚</span><div><b>Envío gratis</b><small>Desde 50 €</small></div></div>
+        <div class="col ventaja"><span class="icono">↩️</span><div><b>Devoluciones</b><small>30 días gratis</small></div></div>
+        <div class="col ventaja"><span class="icono">🔒</span><div><b>Pago seguro</b><small>Datos protegidos</small></div></div>
+        <div class="col ventaja"><span class="icono">💬</span><div><b>Atención 24/7</b><small>Siempre contigo</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container my-4" id="catalogo">
 
     <!-- Avisos de error (catálogo) -->
     <div id="avisos"></div>
 
-    <div class="row g-4">
-
-      <!-- Menú de categorías -->
-      <aside class="col-lg-3">
-        <h2 class="titulo-lateral">Categorías</h2>
-        <nav id="categorias" class="categorias" aria-label="Categorías"></nav>
-        <h2 class="titulo-lateral mt-4">Precio</h2>
-<div class="d-flex align-items-center gap-2">
-  <input id="precioMin" type="number" min="0" step="1" class="form-control form-control-sm" placeholder="Mín" aria-label="Precio mínimo">
-  <span>–</span>
-  <input id="precioMax" type="number" min="0" step="1" class="form-control form-control-sm" placeholder="Máx" aria-label="Precio máximo">
-</div>
-<button id="limpiarPrecio" class="btn btn-outline-secondary btn-sm mt-2 w-100" type="button">Quitar filtro</button>
-      </aside>
-
-      <!-- Listado de productos -->
-      <section class="col-lg-9">
-        <div class="d-flex justify-content-between align-items-baseline mb-3">
-          <h2 id="tituloListado" class="h4 mb-0">Todos los productos</h2>
-          <span id="numProductos" class="text-muted small"></span>
-        </div>
-        <div id="productos" class="row g-3"></div>
-      </section>
-
+    <!-- Barra del listado + botón que despliega los filtros -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="d-flex align-items-baseline gap-3">
+        <h2 id="tituloListado" class="h4 fw-bold mb-0">Todos los productos</h2>
+        <span id="numProductos" class="text-muted small fw-semibold"></span>
+      </div>
+      <button class="btn btn-filtros" type="button" data-bs-toggle="collapse"
+              data-bs-target="#panelFiltros" aria-expanded="false" aria-controls="panelFiltros">
+        ⚙️ Filtros <span id="filtrosActivos" class="badge rounded-pill d-none">0</span>
+        <span class="flecha">▾</span>
+      </button>
     </div>
+
+    <!-- Filtros: categorías y precio (plegados por defecto) -->
+    <div class="collapse" id="panelFiltros">
+      <div class="panel-filtros mb-4">
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <h2 class="titulo-lateral">Categorías</h2>
+            <nav id="categorias" class="categorias" aria-label="Categorías"></nav>
+          </div>
+          <div class="col-lg-4">
+            <h2 class="titulo-lateral">Precio</h2>
+            <div class="d-flex align-items-center gap-2">
+              <input id="precioMin" type="number" min="0" step="1" class="form-control form-control-sm" placeholder="Mín €" aria-label="Precio mínimo">
+              <span>–</span>
+              <input id="precioMax" type="number" min="0" step="1" class="form-control form-control-sm" placeholder="Máx €" aria-label="Precio máximo">
+              <button id="limpiarPrecio" class="btn btn-outline-secondary btn-sm text-nowrap" type="button">Quitar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Listado de productos -->
+    <div id="productos" class="row g-3"></div>
   </main>
 
   <footer class="pie">
-    <div class="container py-4 small">© El rincón de Luismi · Proyecto MiTienda · 2.º DAW</div>
+    <div class="container py-5">
+      <div class="row g-4">
+        <div class="col-md-5">
+          <div class="marca mb-2">El rincón <span>de Luismi</span></div>
+          <p class="small mb-0">Tu tienda online de confianza. Productos seleccionados, precios claros y un servicio cercano.</p>
+        </div>
+        <div class="col-6 col-md-3">
+          <h3>Tienda</h3>
+          <a href="#catalogo">Catálogo</a>
+          <a href="#catalogo">Ofertas</a>
+          <a href="#catalogo">Novedades</a>
+        </div>
+        <div class="col-6 col-md-4">
+          <h3>Ayuda</h3>
+          <a href="#">Envíos y devoluciones</a>
+          <a href="#">Preguntas frecuentes</a>
+          <a href="#">Contacto</a>
+        </div>
+      </div>
+    </div>
+    <div class="copyright">
+      <div class="container py-3 small">© 2026 El rincón de Luismi · Proyecto MiTienda · 2.º DAW</div>
+    </div>
   </footer>
 
   <!-- Carrito: panel lateral -->
   <div class="offcanvas offcanvas-end" tabindex="-1" id="panelCarrito" aria-labelledby="tituloCarrito">
     <div class="offcanvas-header border-bottom">
-      <h2 class="offcanvas-title h5" id="tituloCarrito">Carrito</h2>
+      <h2 class="offcanvas-title h5 fw-bold" id="tituloCarrito">Tu carrito</h2>
       <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column">
       <div id="lineasCarrito" class="flex-grow-1"></div>
       <div class="border-top pt-3">
-       <div class="border-top pt-3">
-  <div id="lineaDescuento" class="d-flex justify-content-between text-success mb-1 d-none">
-    <span>Descuento ruleta (<span id="porcentajeDescuento">0</span>%)</span>
-    <span id="importeDescuento">0,00 €</span>
+        <div id="lineaDescuento" class="d-flex justify-content-between text-success fw-semibold mb-1 d-none">
+          <span>Descuento ruleta (<span id="porcentajeDescuento">0</span>%)</span>
+          <span id="importeDescuento">0,00 €</span>
+        </div>
+        <div class="d-flex justify-content-between fw-bold fs-5">
+          <span>Total</span>
+          <span id="totalCarrito">0,00 €</span>
+        </div>
+        <button id="botonComprar" class="btn btn-tienda btn-lg w-100 mt-3" disabled>Finalizar compra</button>
+      </div>
+    </div>
   </div>
-  <div class="d-flex justify-content-between fw-bold fs-5">
-    <span>Total</span>
-    <span id="totalCarrito">0,00 €</span>
+
+  <!-- Ruleta de descuentos -->
+  <div class="modal fade" id="modalRuleta" tabindex="-1" aria-labelledby="tituloRuleta" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-center">
+        <div class="modal-header border-0">
+          <h2 class="modal-title h5 fw-bold" id="tituloRuleta">🎁 ¡Gira y gana un descuento!</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="ruleta-contenedor">
+            <div class="ruleta-puntero">▼</div>
+            <div id="ruleta" class="ruleta"></div>
+          </div>
+          <p id="mensajeRuleta" class="mt-4 mb-0 fw-semibold"></p>
+        </div>
+        <div class="modal-footer border-0 justify-content-center pb-4">
+          <button id="botonGirar" class="btn btn-tienda btn-lg px-5" type="button">¡Girar!</button>
+        </div>
+      </div>
+    </div>
   </div>
-  <button id="botonComprar" class="btn btn-tienda w-100 mt-3" disabled>Comprar</button>
-</div>
-        <button id="botonComprar" class="btn btn-tienda w-100 mt-3" disabled>Comprar</button>
+
+  <!-- Imagen del producto en grande -->
+  <div class="modal fade" id="modalImagen" tabindex="-1" aria-labelledby="tituloImagen" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header border-0">
+          <h2 class="modal-title h5 fw-bold" id="tituloImagen"></h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body pt-0">
+          <div id="visorImagen" class="visor-imagen"></div>
+          <p id="descripcionImagen" class="mt-3 mb-0 text-muted"></p>
+        </div>
+        <div class="modal-footer border-0 justify-content-between">
+          <span id="precioImagen" class="precio fs-4"></span>
+          <button id="botonAnadirImagen" class="btn btn-tienda px-4" type="button">Añadir al carrito</button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- Avisos que desaparecen solos (stock, compra) -->
-   <div class="modal fade" id="modalRuleta" tabindex="-1" aria-labelledby="tituloRuleta" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content text-center">
-      <div class="modal-header border-0">
-        <h2 class="modal-title h5" id="tituloRuleta">🎁 ¡Gira y gana un descuento!</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-      </div>
-      <div class="modal-body">
-        <div class="ruleta-contenedor">
-          <div class="ruleta-puntero">▼</div>
-          <div id="ruleta" class="ruleta"></div>
-        </div>
-        <p id="mensajeRuleta" class="mt-3 mb-0 fw-semibold"></p>
-      </div>
-      <div class="modal-footer border-0 justify-content-center">
-        <button id="botonGirar" class="btn btn-tienda px-4" type="button">¡Girar!</button>
-      </div>
-    </div>
-  </div>
-</div>
   <div id="avisosFlotantes"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
