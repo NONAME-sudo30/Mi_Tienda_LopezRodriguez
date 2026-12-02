@@ -1,10 +1,10 @@
 /* ===== El rincón de Luismi · tienda ===== */
 
 :root {
-  --fondo: #f6f7f5;
+  --fondo: #f2f2f5;         /* gris muy claro: fondo de marketplace */
   --tinta: #1c2321;
   --suave: #6b7571;
-  --linea: #e4e8e5;
+  --linea: #e5e5ea;
   --acento: #0f766e;        /* verde azulado */
   --acento-oscuro: #0b5a54;
   --blanco: #ffffff;
@@ -152,22 +152,33 @@ body {
   flex-direction: column;
   background-color: var(--blanco);
   border: 1px solid var(--linea);
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
+  box-shadow: 0 1px 3px rgba(20, 20, 40, 0.06);
   transition: box-shadow 0.15s, transform 0.15s;
 }
 .producto:hover {
-  box-shadow: 0 8px 24px rgba(28, 35, 33, 0.1);
+  box-shadow: 0 10px 28px rgba(20, 20, 40, 0.12);
   transform: translateY(-2px);
 }
 
 .producto-imagen {
+  position: relative;      /* para colocar la foto dentro del recuadro */
+  flex: 0 0 11rem;         /* altura fija: no se encoge dentro de la tarjeta */
+  height: 11rem;
+  overflow: hidden;        /* lo que sobre de la foto se recorta */
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 8.5rem;
-  font-size: 3.5rem;
+  font-size: 3.5rem;       /* tamaño del emoji de respaldo */
   background-color: #eef1ef;
+}
+.producto-imagen img {
+  position: absolute;      /* ocupa justo el recuadro, sin empujar el texto */
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;       /* llena el recuadro sin deformarse */
 }
 .producto.cat-1 .producto-imagen { background-color: #e6eef8; }
 .producto.cat-2 .producto-imagen { background-color: #f6ebdc; }
