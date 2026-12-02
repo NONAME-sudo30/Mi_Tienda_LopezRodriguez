@@ -1,0 +1,9 @@
+{
+    "categorias":[
+        {"id":1, "nombre":"Ropa"},
+        {"id":2, "nombre":"Calzado"}, 
+        {"id":3, "nombre":"Accesorios"},
+        {"id":4, "nombre":"Electrónica"}
+    
+    ]
+}
