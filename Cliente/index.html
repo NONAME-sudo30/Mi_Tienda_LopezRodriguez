@@ -6,58 +6,88 @@
   <title>El rincón de Luismi</title>
   <!-- Bootstrap 5 por CDN -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <!-- Tipografías de librería -->
+  <!-- Tipografía -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="estilos.css" rel="stylesheet">
 </head>
 <body>
 
-  <!-- Barra superior: marca, selector de cliente y contador del carrito -->
-  <nav class="navbar navbar-dark cabecera">
-    <div class="container">
-      <span class="navbar-brand">El rincón de Luismi</span>
-      <div class="d-flex align-items-center gap-3">
-        <select id="selectorCliente" class="form-select form-select-sm" aria-label="Cliente">
-          <option>Cargando...</option>
-        </select>
-        <span class="text-white text-nowrap">Carrito (<span id="contadorCarrito">0</span>)</span>
-      </div>
+  <!-- Cabecera fija: marca, buscador y carrito -->
+  <header class="cabecera sticky-top">
+    <div class="container d-flex flex-wrap align-items-center gap-3 py-3">
+      <a class="marca text-decoration-none" href="index.html">El rincón <span>de Luismi</span></a>
+      <input id="buscador" type="search" class="form-control buscador" placeholder="Buscar productos..." aria-label="Buscar productos">
+      <select id="selectorCliente" class="form-select selector-cliente ms-auto" aria-label="Cliente">
+        <option>Cargando...</option>
+      </select>
+      <button class="btn btn-tienda text-nowrap" type="button"
+              data-bs-toggle="offcanvas" data-bs-target="#panelCarrito" aria-controls="panelCarrito">
+        Carrito (<span id="contadorCarrito">0</span>)
+      </button>
     </div>
-  </nav>
+  </header>
+
+  <!-- Banner -->
+  <section class="portada">
+    <div class="container">
+      <h1>Todo lo que buscas, en un solo rincón</h1>
+      <p class="mb-0">Ropa, calzado, electrónica y libros al mejor precio.</p>
+    </div>
+  </section>
 
   <main class="container my-4">
 
-    <!-- Aquí salen los avisos (errores, stock, compra) -->
+    <!-- Avisos de error (catálogo) -->
     <div id="avisos"></div>
 
     <div class="row g-4">
 
-      <!-- Columna izquierda: categorías y productos -->
-      <section class="col-lg-8">
-        <div id="categorias" class="d-flex flex-wrap gap-2 mb-3"></div>
+      <!-- Menú de categorías -->
+      <aside class="col-lg-3">
+        <h2 class="titulo-lateral">Categorías</h2>
+        <nav id="categorias" class="categorias" aria-label="Categorías"></nav>
+      </aside>
+
+      <!-- Listado de productos -->
+      <section class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-baseline mb-3">
+          <h2 id="tituloListado" class="h4 mb-0">Todos los productos</h2>
+          <span id="numProductos" class="text-muted small"></span>
+        </div>
         <div id="productos" class="row g-3"></div>
       </section>
-
-      <!-- Columna derecha: carrito -->
-      <aside class="col-lg-4">
-        <div class="card carrito">
-          <div class="card-body">
-            <h2 class="h5 mb-3">Carrito</h2>
-            <div id="lineasCarrito"></div>
-            <div class="d-flex justify-content-between fw-bold fs-5 mt-3">
-              <span>Total</span>
-              <span id="totalCarrito">0,00 €</span>
-            </div>
-            <button id="botonComprar" class="btn btn-libro w-100 mt-3" disabled>Comprar</button>
-          </div>
-        </div>
-      </aside>
 
     </div>
   </main>
 
+  <footer class="pie">
+    <div class="container py-4 small">© El rincón de Luismi · Proyecto MiTienda · 2.º DAW</div>
+  </footer>
+
+  <!-- Carrito: panel lateral -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="panelCarrito" aria-labelledby="tituloCarrito">
+    <div class="offcanvas-header border-bottom">
+      <h2 class="offcanvas-title h5" id="tituloCarrito">Carrito</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column">
+      <div id="lineasCarrito" class="flex-grow-1"></div>
+      <div class="border-top pt-3">
+        <div class="d-flex justify-content-between fw-bold fs-5">
+          <span>Total</span>
+          <span id="totalCarrito">0,00 €</span>
+        </div>
+        <button id="botonComprar" class="btn btn-tienda w-100 mt-3" disabled>Comprar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Avisos que desaparecen solos (stock, compra) -->
+  <div id="avisosFlotantes"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

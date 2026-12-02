@@ -1,135 +1,247 @@
-/* ===== El rincón de Luismi · estilo de librería ===== */
+/* ===== El rincón de Luismi · tienda ===== */
 
 :root {
-  --verde: #1f3a2e;        /* cabecera, como la tela de un libro */
-  --papel: #f5efe3;        /* fondo, color papel */
-  --crema: #fffaf0;        /* tarjetas */
-  --tinta: #2b2622;        /* texto */
-  --burdeos: #7a2b2b;      /* botones */
-  --latón: #b08d57;        /* filetes dorados */
+  --fondo: #f6f7f5;
+  --tinta: #1c2321;
+  --suave: #6b7571;
+  --linea: #e4e8e5;
+  --acento: #0f766e;        /* verde azulado */
+  --acento-oscuro: #0b5a54;
+  --blanco: #ffffff;
 }
 
 body {
-  background-color: var(--papel);
+  background-color: var(--fondo);
   color: var(--tinta);
-  font-family: "Lora", Georgia, serif;
-}
-
-h1, h2, h3, .navbar-brand {
-  font-family: "Cormorant Garamond", Georgia, serif;
+  font-family: "Manrope", system-ui, sans-serif;
 }
 
 /* ---------- Cabecera ---------- */
 .cabecera {
-  background-color: var(--verde);
-  border-bottom: 4px solid var(--latón);
+  background-color: var(--blanco);
+  border-bottom: 1px solid var(--linea);
 }
 
-.cabecera .navbar-brand {
-  color: #f5e9cf;
-  font-size: 1.9rem;
-  font-style: italic;
-  letter-spacing: 0.02em;
+.marca {
+  color: var(--tinta);
+  font-weight: 800;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.marca span {
+  color: var(--acento);
 }
 
-#selectorCliente {
+.buscador {
+  max-width: 28rem;
+  border-radius: 999px;
+  background-color: var(--fondo);
+  border-color: var(--linea);
+  padding-left: 1.1rem;
+}
+
+.selector-cliente {
+  width: auto;
   min-width: 11rem;
-  font-family: inherit;
+  border-radius: 999px;
+  border-color: var(--linea);
+  background-color: var(--fondo);
+  font-weight: 600;
 }
 
 /* ---------- Botones ---------- */
-.btn-libro {
-  background-color: var(--burdeos);
-  border-color: var(--burdeos);
+.btn-tienda {
+  background-color: var(--acento);
+  border-color: var(--acento);
+  color: #fff;
+  font-weight: 600;
+  border-radius: 999px;
+}
+.btn-tienda:hover,
+.btn-tienda:focus-visible {
+  background-color: var(--acento-oscuro);
+  border-color: var(--acento-oscuro);
   color: #fff;
 }
-.btn-libro:hover,
-.btn-libro:focus-visible {
-  background-color: #5d1f1f;
-  border-color: #5d1f1f;
-  color: #fff;
-}
-.btn-libro:disabled {
-  background-color: #a99b8c;
-  border-color: #a99b8c;
-  color: #fff;
-}
-
-.btn-libro-borde {
-  background-color: transparent;
-  border-color: var(--verde);
-  color: var(--verde);
-}
-.btn-libro-borde:hover,
-.btn-libro-borde:focus-visible {
-  background-color: var(--verde);
+.btn-tienda:disabled {
+  background-color: #b5beba;
+  border-color: #b5beba;
   color: #fff;
 }
 
-/* ---------- Tarjetas de producto: un libro con su lomo ---------- */
-.tarjeta-producto {
-  height: 100%;
-  background-color: var(--crema);
-  border: 1px solid #e0d5bf;
-  border-left: 10px solid var(--verde);   /* el lomo */
-  border-radius: 3px 8px 8px 3px;
-  box-shadow: 3px 3px 0 #e0d5bf;
+/* ---------- Banner ---------- */
+.portada {
+  background: linear-gradient(110deg, #0b3d3a, #0f766e);
+  color: #fff;
+  padding: 2.5rem 0;
+}
+.portada h1 {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.portada p {
+  opacity: 0.85;
 }
 
-/* Cada categoría tiene su color de lomo */
-.tarjeta-producto.cat-1 { border-left-color: #2f4f6f; }
-.tarjeta-producto.cat-2 { border-left-color: #8a5a2b; }
-.tarjeta-producto.cat-3 { border-left-color: #3f6b4a; }
-.tarjeta-producto.cat-4 { border-left-color: #7a2b2b; }
-
-.tarjeta-producto .card-title {
-  font-size: 1.35rem;
+/* ---------- Menú de categorías ---------- */
+.titulo-lateral {
+  font-size: 0.8rem;
   font-weight: 700;
-  line-height: 1.15;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--suave);
+  margin-bottom: 0.75rem;
 }
 
-.tarjeta-producto .card-text {
-  font-style: italic;
+.categorias {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
-/* Producto agotado: se ve apagado */
-.tarjeta-producto.agotado {
-  opacity: 0.6;
+.categoria {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--tinta);
+  font-weight: 600;
+  text-align: left;
+}
+.categoria:hover {
+  background-color: var(--blanco);
+  border-color: var(--linea);
+}
+.categoria.activa {
+  background-color: var(--acento);
+  color: #fff;
+}
+.categoria .cuenta {
+  font-size: 0.8rem;
+  opacity: 0.7;
 }
 
-.precio {
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-weight: 700;
-  font-size: 1.4rem;
-  color: var(--burdeos);
-}
-
-/* ---------- Carrito: como un ticket de la librería ---------- */
-.carrito {
-  background-color: var(--crema);
-  border: 1px solid #e0d5bf;
-  border-top: 4px solid var(--latón);
-  border-radius: 4px;
-}
-
-.carrito h2 {
-  font-size: 1.7rem;
-  font-weight: 700;
-}
-
-@media (min-width: 992px) {
-  .carrito {
-    position: sticky;
-    top: 1rem;
+/* En móvil, las categorías van en una fila */
+@media (max-width: 991.98px) {
+  .categorias {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .categoria {
+    width: auto;
+    gap: 0.5rem;
+    border-color: var(--linea);
+    background-color: var(--blanco);
+  }
+  .categoria.activa {
+    border-color: var(--acento);
   }
 }
 
-.cantidad {
-  min-width: 2rem;
-  text-align: center;
+/* ---------- Tarjetas de producto ---------- */
+.producto {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--blanco);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.producto:hover {
+  box-shadow: 0 8px 24px rgba(28, 35, 33, 0.1);
+  transform: translateY(-2px);
 }
 
-/* Botones de filtro: separación bajo la cabecera */
-#categorias .btn {
-  font-family: inherit;
+.producto-imagen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 8.5rem;
+  font-size: 3.5rem;
+  background-color: #eef1ef;
+}
+.producto.cat-1 .producto-imagen { background-color: #e6eef8; }
+.producto.cat-2 .producto-imagen { background-color: #f6ebdc; }
+.producto.cat-3 .producto-imagen { background-color: #e1f1ec; }
+.producto.cat-4 .producto-imagen { background-color: #f3e4e4; }
+
+.producto-cuerpo {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  padding: 1rem;
+}
+.producto-categoria {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--acento);
+}
+.producto-nombre {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0.2rem 0 0.25rem;
+}
+.producto-descripcion {
+  flex-grow: 1;
+  font-size: 0.85rem;
+  color: var(--suave);
+}
+.precio {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+/* Etiqueta Agotado y tarjeta apagada */
+.etiqueta-agotado {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background-color: #1c2321;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.producto.agotado .producto-imagen,
+.producto.agotado .producto-cuerpo {
+  opacity: 0.55;
+}
+
+/* ---------- Carrito ---------- */
+.cantidad {
+  min-width: 1.75rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+#panelCarrito {
+  max-width: 100%;
+}
+
+/* ---------- Avisos flotantes ---------- */
+#avisosFlotantes {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 2000;
+  width: min(22rem, calc(100% - 2rem));
+}
+
+/* ---------- Pie ---------- */
+.pie {
+  border-top: 1px solid var(--linea);
+  color: var(--suave);
+  background-color: var(--blanco);
 }

@@ -1,49 +1,86 @@
+// =====================================================
+// El rincón de Luismi · Parte 2 · datos desde catalogo.json
+// =====================================================
 
-let categorias = [];        // [{id, nombre}]
-let productos = [];         // [{id, nombre, descripcion, precio, stock, categoria_id}]
-let clientes = [];          // [{id, nombre, email}]
+// ---------- DATOS (variables globales) ----------
+let categorias = [];          // [{id, nombre}]
+let productos = [];           // [{id, nombre, descripcion, precio, stock, categoria_id}]
 let catalogoCargado = false;
-let clienteActual = 0;      // id del cliente elegido (0 = ninguno)
-let categoriaActiva = 0;    // 0 = "Todos"
+let categoriaActiva = 0;      // 0 = "Todos"
+let textoBusqueda = "";
+let clientes = [];           // [{id, nombre, email}]
+let clienteActual = 0;        // id del cliente elegido (0 = ninguno)
+
+// Un carrito por cliente, solo en memoria (en la Parte 3 irá a la base de datos).
+// Cada línea: {producto_id, cantidad}. Empiezan igual que en DATOS.SQL.
 const carritos = {
   1: [{ producto_id: 1, cantidad: 2 }, { producto_id: 7, cantidad: 1 }],
   2: [{ producto_id: 4, cantidad: 3 }, { producto_id: 10, cantidad: 1 }]
 };
+
+// Un icono para cada categoría (si no existe, se usa la bolsa)
+const iconos = { "ropa": "👕", "calzado": "👟", "electrónica": "🎧", "libros": "📚" };
+
+// ---------- UTILIDADES ----------
+
+// 19.9 -> "19,90 €"
 function formatoEuro(numero) {
   return numero.toLocaleString("es-ES", { style: "currency", currency: "EUR" });
 }
+
+// Evita que un texto con < o > rompa el HTML
 function escapar(texto) {
   const div = document.createElement("div");
   div.textContent = texto;
   return div.innerHTML;
 }
-function buscarProducto(id) {
-  return productos.find(p => p.id === id);
-}
+
 function carritoActual() {
   if (!carritos[clienteActual]) {
     carritos[clienteActual] = [];
   }
   return carritos[clienteActual];
 }
+
+function buscarProducto(id) {
+  return productos.find(p => p.id === id);
+}
+
+function buscarCategoria(id) {
+  return categorias.find(c => c.id === id);
+}
+
+function iconoDe(idCategoria) {
+  const categoria = buscarCategoria(idCategoria);
+  return (categoria && iconos[categoria.nombre.toLowerCase()]) || "🛍️";
+}
+
+// ---------- AVISOS ----------
+
+// Si dura 0 segundos es un aviso fijo (errores); si no, flota y desaparece solo.
 function mostrarAviso(clave, texto, tipo = "danger", segundos = 0) {
   quitarAviso(clave);
   const aviso = document.createElement("div");
-  aviso.className = `alert alert-${tipo} py-2`;
+  aviso.className = `alert alert-${tipo} py-2 shadow-sm`;
   aviso.dataset.clave = clave;
   aviso.textContent = texto;
-  document.getElementById("avisos").appendChild(aviso);
+  const zona = segundos > 0 ? "avisosFlotantes" : "avisos";
+  document.getElementById(zona).appendChild(aviso);
   if (segundos > 0) {
     setTimeout(() => quitarAviso(clave), segundos * 1000);
   }
 }
 
 function quitarAviso(clave) {
-  const aviso = document.querySelector(`#avisos [data-clave="${clave}"]`);
+  const aviso = document.querySelector(`[data-clave="${clave}"]`);
   if (aviso) {
     aviso.remove();
   }
 }
+
+// ---------- CARGA DE DATOS ----------
+
+// Lee un JSON. Lanza error si el fichero no existe (404) o está roto.
 async function cargarJSON(ruta) {
   const respuesta = await fetch(ruta);
   if (!respuesta.ok) {
@@ -51,6 +88,7 @@ async function cargarJSON(ruta) {
   }
   return await respuesta.json();   // si el JSON está roto, lanza SyntaxError
 }
+
 async function cargarCatalogo() {
   try {
     const datos = await cargarJSON("catalogo.json");
@@ -69,6 +107,8 @@ async function cargarCatalogo() {
     mostrarAviso("catalogo", "No se ha podido cargar el catálogo.");
   }
 }
+
+// Cada carga tiene su propio try/catch: si falla una, la otra sigue.
 async function cargarClientes() {
   try {
     const datos = await cargarJSON("clientes.json");
@@ -85,6 +125,22 @@ async function cargarClientes() {
     mostrarAviso("clientes", "No se ha podido cargar la lista de clientes.");
   }
 }
+
+// ---------- FILTRO ----------
+
+// Productos que se ven según la categoría elegida y el texto del buscador
+function productosVisibles() {
+  return productos.filter(p => {
+    // Number() por si en el JSON el id viniera como texto ("2")
+    const encajaCategoria = categoriaActiva === 0 || Number(p.categoria_id) === categoriaActiva;
+    const texto = `${p.nombre} ${p.descripcion || ""}`.toLowerCase();
+    const encajaTexto = texto.includes(textoBusqueda);
+    return encajaCategoria && encajaTexto;
+  });
+}
+
+// ---------- PINTAR LA PÁGINA ----------
+
 function pintarClientes() {
   const selector = document.getElementById("selectorCliente");
   if (clientes.length === 0) {
@@ -98,6 +154,7 @@ function pintarClientes() {
     .join("");
   selector.value = clienteActual;
 }
+
 function pintarCategorias() {
   const contenedor = document.getElementById("categorias");
   if (!catalogoCargado) {
@@ -107,23 +164,36 @@ function pintarCategorias() {
   const botones = [{ id: 0, nombre: "Todos" }, ...categorias];
   contenedor.innerHTML = botones
     .map(c => {
-      const clase = c.id === categoriaActiva ? "btn-libro" : "btn-libro-borde";
-      return `<button class="btn btn-sm ${clase}" data-id="${c.id}">${escapar(c.nombre)}</button>`;
+      const cuantos = c.id === 0
+        ? productos.length
+        : productos.filter(p => Number(p.categoria_id) === c.id).length;
+      const activa = c.id === categoriaActiva ? "activa" : "";
+      return `
+        <button class="categoria ${activa}" data-id="${c.id}">
+          <span>${escapar(c.nombre)}</span>
+          <span class="cuenta">${cuantos}</span>
+        </button>`;
     })
     .join("");
 }
 
 function pintarProductos() {
   const contenedor = document.getElementById("productos");
+  const titulo = document.getElementById("tituloListado");
+  const contador = document.getElementById("numProductos");
+
   if (!catalogoCargado) {
     contenedor.innerHTML = "";
+    contador.textContent = "";
     return;
   }
 
-  // Filtrar por categoría (0 = todos)
-  const visibles = productos.filter(
-    p => categoriaActiva === 0 || p.categoria_id === categoriaActiva
-  );
+  // Título según la categoría activa
+  const categoria = buscarCategoria(categoriaActiva);
+  titulo.textContent = categoria ? categoria.nombre : "Todos los productos";
+
+  const visibles = productosVisibles();
+  contador.textContent = visibles.length === 1 ? "1 producto" : `${visibles.length} productos`;
 
   if (visibles.length === 0) {
     contenedor.innerHTML = '<p class="text-muted">No hay productos.</p>';
@@ -133,23 +203,28 @@ function pintarProductos() {
   contenedor.innerHTML = visibles
     .map(p => {
       const agotado = p.stock === 0;
+      const categoriaProducto = buscarCategoria(Number(p.categoria_id));
       return `
-        <div class="col-sm-6 col-xl-4">
-          <div class="card tarjeta-producto cat-${p.categoria_id} ${agotado ? "agotado" : ""}">
-            <div class="card-body d-flex flex-column">
-              <h3 class="h6 card-title">
-                ${escapar(p.nombre)}
-                ${agotado ? '<span class="badge text-bg-secondary ms-1">Agotado</span>' : ""}
-              </h3>
-              <p class="card-text text-muted small flex-grow-1">${escapar(p.descripcion || "")}</p>
+        <div class="col-6 col-md-4">
+          <article class="producto cat-${p.categoria_id} ${agotado ? "agotado" : ""}">
+            ${agotado ? '<span class="etiqueta-agotado">Agotado</span>' : ""}
+            <div class="producto-imagen">
+              <!-- Foto del producto: img/<id>.jpg. Si no existe, se muestra el icono -->
+              <img src="img/${p.id}.jpg" alt="${escapar(p.nombre)}" loading="lazy"
+                   onerror="this.replaceWith(document.createTextNode('${iconoDe(Number(p.categoria_id))}'))">
+            </div>
+            <div class="producto-cuerpo">
+              <span class="producto-categoria">${categoriaProducto ? escapar(categoriaProducto.nombre) : ""}</span>
+              <h3 class="producto-nombre">${escapar(p.nombre)}</h3>
+              <p class="producto-descripcion">${escapar(p.descripcion || "")}</p>
               <div class="d-flex justify-content-between align-items-center">
                 <span class="precio">${formatoEuro(p.precio)}</span>
-                <button class="btn btn-libro btn-sm" data-id="${p.id}" ${agotado ? "disabled" : ""}>
+                <button class="btn btn-tienda btn-sm px-3" data-id="${p.id}" ${agotado ? "disabled" : ""}>
                   Añadir
                 </button>
               </div>
             </div>
-          </div>
+          </article>
         </div>`;
     })
     .join("");
@@ -161,22 +236,23 @@ function pintarCarrito() {
   const contenedor = document.getElementById("lineasCarrito");
 
   if (lineas.length === 0) {
-    contenedor.innerHTML = '<p class="text-muted mb-0">Tu carrito está vacío</p>';
+    contenedor.innerHTML = '<p class="text-muted">Tu carrito está vacío</p>';
   } else {
     contenedor.innerHTML = lineas
       .map(l => {
         const p = buscarProducto(l.producto_id);
         return `
-          <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+          <div class="d-flex align-items-center gap-2 py-3 border-bottom">
             <div class="flex-grow-1">
-              <div class="fw-semibold small">${escapar(p.nombre)}</div>
-              <div class="d-flex align-items-center gap-1 mt-1">
+              <div class="fw-semibold">${escapar(p.nombre)}</div>
+              <div class="text-muted small mb-2">${formatoEuro(p.precio)} / ud.</div>
+              <div class="d-flex align-items-center gap-1">
                 <button class="btn btn-outline-secondary btn-sm" data-accion="restar" data-id="${p.id}">−</button>
                 <span class="cantidad">${l.cantidad}</span>
                 <button class="btn btn-outline-secondary btn-sm" data-accion="sumar" data-id="${p.id}">+</button>
               </div>
             </div>
-            <span class="fw-semibold">${formatoEuro(p.precio * l.cantidad)}</span>
+            <span class="fw-bold">${formatoEuro(p.precio * l.cantidad)}</span>
             <button class="btn btn-outline-danger btn-sm" data-accion="quitar" data-id="${p.id}" aria-label="Quitar">×</button>
           </div>`;
       })
@@ -206,8 +282,7 @@ function sumarUnidad(idProducto) {
   if (!producto) {
     return;
   }
-  const carrito = carritoActual();
-  const linea = carrito.find(l => l.producto_id === idProducto);
+  const linea = carritoActual().find(l => l.producto_id === idProducto);
   const cantidadActual = linea ? linea.cantidad : 0;
 
   if (cantidadActual + 1 > producto.stock) {
@@ -221,15 +296,14 @@ function sumarUnidad(idProducto) {
   if (linea) {
     linea.cantidad++;
   } else {
-    carrito.push({ producto_id: idProducto, cantidad: 1 });
+    carritoActual().push({ producto_id: idProducto, cantidad: 1 });
   }
   quitarAviso("stock");
   pintarCarrito();
 }
 
 function restarUnidad(idProducto) {
-  const carrito = carritoActual();
-  const linea = carrito.find(l => l.producto_id === idProducto);
+  const linea = carritoActual().find(l => l.producto_id === idProducto);
   if (!linea) {
     return;
   }
@@ -254,7 +328,7 @@ function comprar() {
 
 // ---------- EVENTOS ----------
 
-// Clic en una categoría
+// Clic en una categoría: cambia el filtro y repinta
 document.getElementById("categorias").addEventListener("click", evento => {
   const boton = evento.target.closest("button[data-id]");
   if (!boton) {
@@ -262,6 +336,12 @@ document.getElementById("categorias").addEventListener("click", evento => {
   }
   categoriaActiva = Number(boton.dataset.id);
   pintarCategorias();
+  pintarProductos();
+});
+
+// Escribir en el buscador
+document.getElementById("buscador").addEventListener("input", evento => {
+  textoBusqueda = evento.target.value.trim().toLowerCase();
   pintarProductos();
 });
 
@@ -274,7 +354,7 @@ document.getElementById("productos").addEventListener("click", evento => {
   sumarUnidad(Number(boton.dataset.id));
 });
 
-
+// Clic en −, + o × del carrito
 document.getElementById("lineasCarrito").addEventListener("click", evento => {
   const boton = evento.target.closest("button[data-accion]");
   if (!boton) {
@@ -290,6 +370,7 @@ document.getElementById("lineasCarrito").addEventListener("click", evento => {
   }
 });
 
+// Cambiar de cliente: se muestra el carrito de ese cliente
 document.getElementById("selectorCliente").addEventListener("change", evento => {
   clienteActual = Number(evento.target.value);
   quitarAviso("stock");
@@ -298,6 +379,7 @@ document.getElementById("selectorCliente").addEventListener("change", evento => 
 
 document.getElementById("botonComprar").addEventListener("click", comprar);
 
+// ---------- ARRANQUE ----------
 
 async function iniciar() {
   // Las dos cargas van a la vez y cada una controla sus propios errores
