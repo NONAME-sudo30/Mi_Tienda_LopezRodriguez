@@ -2,7 +2,8 @@
 // El rincón de Luismi · Parte 2 · datos desde catalogo.json
 // + filtro de precio + ruleta de descuentos
 // =====================================================
-
+const SUPABASE_URL = "https://hhfggewefasoyigwhdwa.supabase.co";
+const SUPABASE_KEY = "sb_publishable_mAJbH0bAJt__M30-kI7COQ_NjltnO2e";
 // ---------- DATOS (variables globales) ----------
 let categorias = [];          // [{id, nombre}]
 let productos = [];           // [{id, nombre, descripcion, precio, stock, categoria_id}]

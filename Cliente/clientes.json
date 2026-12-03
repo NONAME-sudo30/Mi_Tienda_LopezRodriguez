@@ -1,6 +1,0 @@
-[
-  { "id": 1, "nombre": "Lucía Martín", "email": "lucia.martin@example.com" },
-  { "id": 2, "nombre": "Carlos Ruiz",  "email": "carlos.ruiz@example.com" },
-  { "id": 3, "nombre": "Ana Gómez",    "email": "ana.gomez@example.com" },
-  { "id": 4, "nombre": "Javier López", "email": "javier.lopez@example.com" }
-]
