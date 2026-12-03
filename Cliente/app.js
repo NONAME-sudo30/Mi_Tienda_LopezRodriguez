@@ -12,6 +12,8 @@ let textoBusqueda = "";
 let precioMin = null;         // null = sin límite
 let precioMax = null;         // null = sin límite
 let productoAmpliado = 0;     // id del producto que se ve en grande
+let resenas = leerAlmacen("resenas", []);  // [{producto_id, cliente_id, estrellas, comentario, fecha}]
+let clienteResenando = 0;     // cliente que está valorando tras una compra
 let clientes = [];           // [{id, nombre, email}]
 let clienteActual = 0;        // id del cliente elegido (0 = ninguno)
 
@@ -25,17 +27,21 @@ const carritos = {
 // Un icono para cada categoría (si no existe, se usa la bolsa)
 const iconos = { "ropa": "👕", "calzado": "👟", "electrónica": "🎧", "libros": "📚" };
 
+// Icono de bolsa para el botón "Añadir"
+const ICONO_BOLSA = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 13H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
+
 // ---------- RULETA (datos) ----------
 const premios = [
-  { texto: "5%",      descuento: 5,  color: "#ff6b6b" },
-  { texto: "Casi...", descuento: 0,  color: "#868e96" },
-  { texto: "10%",     descuento: 10, color: "#fcc419" },
-  { texto: "15%",     descuento: 15, color: "#51cf66" },
-  { texto: "Casi...", descuento: 0,  color: "#868e96" },
-  { texto: "20%",     descuento: 20, color: "#339af0" }
+  { texto: "5%",      descuento: 5,  color: "#e4143c" },
+  { texto: "Casi...", descuento: 0,  color: "#1f1f1f" },
+  { texto: "10%",     descuento: 10, color: "#b80f30" },
+  { texto: "15%",     descuento: 15, color: "#3f3f46" },
+  { texto: "Casi...", descuento: 0,  color: "#ff4d6d" },
+  { texto: "20%",     descuento: 20, color: "#0a0a0a" }
 ];
-const descuentos = {};        // {idCliente: porcentaje de descuento}
-const ruletaUsada = {};       // {idCliente: true} una tirada por cliente
+const SEMANA = 7 * 24 * 60 * 60 * 1000;
+const descuentos = leerAlmacen("descuentos", {});    // {idCliente: % de descuento pendiente}
+const ruletaGiros = leerAlmacen("ruletaGiros", {});  // {idCliente: fecha (ms) del último giro}
 let rotacionRuleta = 0;       // grados acumulados para que siempre gire hacia delante
 let ruletaGirando = false;
 
@@ -240,16 +246,15 @@ function pintarProductos() {
               <img src="img/${p.id}.jpg" alt="${escapar(p.nombre)}" loading="lazy"
                    onerror="this.replaceWith(document.createTextNode('${iconoDe(Number(p.categoria_id))}'))">
             </div>
+            <button class="btn-anadir" data-id="${p.id}" ${agotado ? "disabled" : ""}>
+              ${ICONO_BOLSA} ${agotado ? "Agotado" : "Añadir"}
+            </button>
             <div class="producto-cuerpo">
               <span class="producto-categoria">${categoriaProducto ? escapar(categoriaProducto.nombre) : ""}</span>
               <h3 class="producto-nombre">${escapar(p.nombre)}</h3>
               <p class="producto-descripcion">${escapar(p.descripcion || "")}</p>
-              <div class="d-flex justify-content-between align-items-center">
-                <span class="precio">${formatoEuro(p.precio)}</span>
-                <button class="btn btn-tienda btn-sm px-3" data-id="${p.id}" ${agotado ? "disabled" : ""}>
-                  Añadir
-                </button>
-              </div>
+              ${htmlValoracion(p.id)}
+              <span class="precio">${formatoEuro(p.precio)}</span>
             </div>
           </article>
         </div>`;
@@ -349,28 +354,58 @@ function pintarRuleta() {
     </svg>`;
 }
 
-// Mensaje y botón de la ruleta según el cliente elegido
+// Mensaje y botón de la ruleta según el cliente elegido y la espera semanal
 function actualizarEstadoRuleta() {
   const mensaje = document.getElementById("mensajeRuleta");
   const boton = document.getElementById("botonGirar");
   if (ruletaGirando) {
     return;
   }
-  if (ruletaUsada[clienteActual]) {
+  if (clienteActual === 0) {
+    mensaje.textContent = "Elige un cliente primero.";
+    boton.disabled = true;
+    return;
+  }
+  const espera = msHastaProximoGiro(clienteActual);
+  if (espera > 0) {
     const porcentaje = descuentos[clienteActual] || 0;
-    mensaje.textContent = porcentaje > 0
-      ? `Este cliente ya ganó un ${porcentaje}% de descuento.`
-      : "Este cliente ya usó su tirada.";
+    const activo = porcentaje > 0 ? `Tienes un ${porcentaje}% de descuento activo en tu carrito. ` : "";
+    mensaje.textContent = `${activo}Podrás volver a girar en ${textoEspera(espera)}.`;
     boton.disabled = true;
   } else {
     mensaje.textContent = "";
-    boton.disabled = clienteActual === 0;
+    boton.disabled = false;
   }
+}
+
+// Tarjetas numeradas de categorías (carrusel de la home)
+function pintarSeries() {
+  const contenedor = document.getElementById("seriesCategorias");
+  if (!catalogoCargado) {
+    contenedor.innerHTML = "";
+    return;
+  }
+  contenedor.innerHTML = categorias
+    .map((c, i) => {
+      const cuantos = productos.filter(p => Number(p.categoria_id) === c.id).length;
+      return `
+        <button class="serie cat-${c.id}" data-categoria="${c.id}">
+          <span class="serie-num">${String(i + 1).padStart(2, "0")}</span>
+      <img class="serie-foto" src="img/categorias/${c.id}.jpg" alt="" loading="lazy"
+     onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'serie-icono',textContent:'${iconoDe(c.id)}'}))">
+          <span class="serie-info">
+            <span class="serie-nombre">${escapar(c.nombre)}</span>
+            <span class="serie-enlace">${cuantos} ${cuantos === 1 ? "producto" : "productos"} →</span>
+          </span>
+        </button>`;
+    })
+    .join("");
 }
 
 function pintarTodo() {
   pintarClientes();
   pintarCategorias();
+  pintarSeries();
   pintarProductos();
   pintarCarrito();
   pintarRuleta();
@@ -424,11 +459,26 @@ function quitarLinea(idProducto) {
 }
 
 function comprar() {
+  const idsComprados = [...new Set(
+    carritoActual().filter(l => buscarProducto(l.producto_id)).map(l => l.producto_id)
+  )];
   carritos[clienteActual] = [];
   descuentos[clienteActual] = 0;   // el descuento se consume con la compra
+  guardarAlmacen("descuentos", descuentos);
   mostrarAviso("compra", "Compra realizada. ¡Gracias!", "success", 4);
   pintarCarrito();
   actualizarEstadoRuleta();
+
+  // Tras comprar se invita a valorar los productos (cerrando antes el carrito)
+  clienteResenando = clienteActual;
+  const panel = document.getElementById("panelCarrito");
+  const instancia = bootstrap.Offcanvas.getInstance(panel);
+  if (instancia && panel.classList.contains("show")) {
+    panel.addEventListener("hidden.bs.offcanvas", () => abrirResenas(idsComprados), { once: true });
+    instancia.hide();
+  } else {
+    abrirResenas(idsComprados);
+  }
 }
 
 // ---------- ACCIONES DE LA RULETA ----------
@@ -441,7 +491,7 @@ function girarRuleta() {
     document.getElementById("mensajeRuleta").textContent = "Elige un cliente primero.";
     return;
   }
-  if (ruletaUsada[clienteActual]) {
+  if (msHastaProximoGiro(clienteActual) > 0) {
     actualizarEstadoRuleta();
     return;
   }
@@ -471,8 +521,10 @@ function girarRuleta() {
 
 function terminarGiro(indice, idCliente) {
   const premio = premios[indice];
-  ruletaUsada[idCliente] = true;
+  ruletaGiros[idCliente] = Date.now();
   descuentos[idCliente] = premio.descuento;
+  guardarAlmacen("ruletaGiros", ruletaGiros);
+  guardarAlmacen("descuentos", descuentos);
   ruletaGirando = false;
 
   if (idCliente === clienteActual) {
@@ -483,6 +535,147 @@ function terminarGiro(indice, idCliente) {
     actualizarEstadoRuleta();
   }
   pintarCarrito();
+}
+
+// ---------- ALMACENAMIENTO (localStorage) ----------
+
+function leerAlmacen(clave, porDefecto) {
+  try {
+    const texto = localStorage.getItem(clave);
+    return texto ? JSON.parse(texto) : porDefecto;
+  } catch (error) {
+    return porDefecto;
+  }
+}
+
+function guardarAlmacen(clave, valor) {
+  try {
+    localStorage.setItem(clave, JSON.stringify(valor));
+  } catch (error) {
+    console.error("No se pudo guardar", clave);
+  }
+}
+
+// ---------- RULETA: LÍMITE SEMANAL ----------
+
+// Milisegundos que le faltan a un cliente para poder volver a girar (0 = ya puede)
+function msHastaProximoGiro(idCliente) {
+  const ultimo = ruletaGiros[idCliente];
+  if (!ultimo) {
+    return 0;
+  }
+  return Math.max(0, ultimo + SEMANA - Date.now());
+}
+
+function textoEspera(ms) {
+  const horasTotales = Math.ceil(ms / 3600000);
+  const dias = Math.floor(horasTotales / 24);
+  const horas = horasTotales % 24;
+  const partes = [];
+  if (dias > 0) {
+    partes.push(dias === 1 ? "1 día" : `${dias} días`);
+  }
+  if (horas > 0) {
+    partes.push(horas === 1 ? "1 hora" : `${horas} horas`);
+  }
+  return partes.join(" y ") || "menos de 1 hora";
+}
+
+// ---------- RESEÑAS ----------
+
+function estrellasHtml(valor) {
+  const llenas = Math.round(valor);
+  return "★".repeat(llenas) + "☆".repeat(5 - llenas);
+}
+
+// Estrellas + media + número de reseñas de un producto
+function htmlValoracion(idProducto) {
+  const lista = resenas.filter(r => r.producto_id === idProducto);
+  if (lista.length === 0) {
+    return '<div class="valoracion vacia">Sin reseñas todavía</div>';
+  }
+  const media = lista.reduce((suma, r) => suma + r.estrellas, 0) / lista.length;
+  return `<div class="valoracion"><span class="estrellas">${estrellasHtml(media)}</span>
+            <b>${media.toFixed(1).replace(".", ",")}</b> <span>(${lista.length})</span></div>`;
+}
+
+// Resumen y lista de reseñas dentro de la imagen ampliada
+function pintarResenasImagen(idProducto) {
+  document.getElementById("resumenImagen").innerHTML = htmlValoracion(idProducto);
+  const contenedor = document.getElementById("listaResenasImagen");
+  const lista = resenas
+    .filter(r => r.producto_id === idProducto)
+    .sort((a, b) => b.fecha - a.fecha);
+
+  contenedor.innerHTML = lista
+    .map(r => {
+      const cliente = clientes.find(c => c.id === r.cliente_id);
+      const fecha = new Date(r.fecha).toLocaleDateString("es-ES");
+      const comentario = r.comentario ? `<p class="mb-0 mt-1">${escapar(r.comentario)}</p>` : "";
+      return `
+        <div class="resena">
+          <div class="d-flex justify-content-between">
+            <span class="fw-semibold">${escapar(cliente ? cliente.nombre : "Cliente")}</span>
+            <span class="small text-muted">${fecha}</span>
+          </div>
+          <div class="estrellas">${estrellasHtml(r.estrellas)}</div>
+          ${comentario}
+        </div>`;
+    })
+    .join("");
+}
+
+// Formulario que aparece tras la compra: un bloque por producto comprado
+function abrirResenas(ids) {
+  if (ids.length === 0) {
+    return;
+  }
+  document.getElementById("formularioResenas").innerHTML = ids
+    .map(id => {
+      const p = buscarProducto(id);
+      const botones = [1, 2, 3, 4, 5]
+        .map(n => `<button type="button" class="estrella" data-valor="${n}" aria-label="${n} estrellas">★</button>`)
+        .join("");
+      return `
+        <div class="resena-form" data-id="${p.id}" data-valor="0">
+          <div class="fw-semibold">${iconoDe(Number(p.categoria_id))} ${escapar(p.nombre)}</div>
+          <div class="selector-estrellas">${botones}</div>
+          <textarea class="form-control" rows="2" maxlength="300"
+                    placeholder="Cuéntanos qué te ha parecido (opcional)"></textarea>
+        </div>`;
+    })
+    .join("");
+  bootstrap.Modal.getOrCreateInstance(document.getElementById("modalResenas")).show();
+}
+
+function enviarResenas() {
+  let guardadas = 0;
+  document.querySelectorAll("#formularioResenas .resena-form").forEach(bloque => {
+    const estrellas = Number(bloque.dataset.valor);
+    if (estrellas === 0) {
+      return;   // sin estrellas, no se guarda
+    }
+    const idProducto = Number(bloque.dataset.id);
+    // Una reseña por cliente y producto: la nueva sustituye a la anterior
+    resenas = resenas.filter(r => !(r.producto_id === idProducto && r.cliente_id === clienteResenando));
+    resenas.push({
+      producto_id: idProducto,
+      cliente_id: clienteResenando,
+      estrellas: estrellas,
+      comentario: bloque.querySelector("textarea").value.trim(),
+      fecha: Date.now()
+    });
+    guardadas++;
+  });
+
+  if (guardadas === 0) {
+    mostrarAviso("resena", "Elige al menos una valoración con estrellas.", "warning", 3);
+    return;
+  }
+  guardarAlmacen("resenas", resenas);
+  bootstrap.Modal.getOrCreateInstance(document.getElementById("modalResenas")).hide();
+  mostrarAviso("resena", "¡Gracias por tu opinión!", "success", 3);
+  pintarProductos();
 }
 
 // ---------- FILTROS DESPLEGABLES ----------
@@ -516,6 +709,7 @@ function abrirImagen(id) {
     visor.innerHTML = `<div class="icono-grande">${icono}</div>`;
   });
 
+  pintarResenasImagen(id);
   bootstrap.Modal.getOrCreateInstance(document.getElementById("modalImagen")).show();
 }
 
@@ -602,6 +796,48 @@ document.getElementById("botonGirar").addEventListener("click", girarRuleta);
 // "Añadir al carrito" desde la imagen ampliada
 document.getElementById("botonAnadirImagen").addEventListener("click", () => {
   sumarUnidad(productoAmpliado);
+});
+
+// Reseñas: elegir estrellas y enviar
+document.getElementById("formularioResenas").addEventListener("click", evento => {
+  const estrella = evento.target.closest(".estrella");
+  if (!estrella) {
+    return;
+  }
+  const bloque = estrella.closest(".resena-form");
+  const valor = Number(estrella.dataset.valor);
+  bloque.dataset.valor = valor;
+  bloque.querySelectorAll(".estrella").forEach(e => {
+    e.classList.toggle("activa", Number(e.dataset.valor) <= valor);
+  });
+});
+document.getElementById("botonEnviarResenas").addEventListener("click", enviarResenas);
+
+// Clic en una tarjeta de categoría de la home: filtra y baja al catálogo
+document.getElementById("seriesCategorias").addEventListener("click", evento => {
+  const tarjeta = evento.target.closest("[data-categoria]");
+  if (!tarjeta) {
+    return;
+  }
+  categoriaActiva = Number(tarjeta.dataset.categoria);
+  pintarCategorias();
+  pintarProductos();
+  document.getElementById("catalogo").scrollIntoView({ behavior: "smooth" });
+});
+
+// Flechas del carrusel de categorías
+document.getElementById("seriePrev").addEventListener("click", () => {
+  document.getElementById("seriesCategorias").scrollBy({ left: -300, behavior: "smooth" });
+});
+document.getElementById("serieNext").addEventListener("click", () => {
+  document.getElementById("seriesCategorias").scrollBy({ left: 300, behavior: "smooth" });
+});
+
+// Boletín (solo de muestra: no envía nada)
+document.getElementById("formBoletin").addEventListener("submit", evento => {
+  evento.preventDefault();
+  evento.target.reset();
+  mostrarAviso("boletin", "¡Gracias por suscribirte!", "success", 3);
 });
 
 // ---------- ARRANQUE ----------
